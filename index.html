@@ -14,16 +14,13 @@
         .matchup-input { background: transparent; border: none; color: white; font-size: 16px; font-weight: bold; width: 40%; outline: none; border-bottom: 1px dashed rgba(255,255,255,0.5); }
         .card { background: white; padding: 10px; margin: 8px 0; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); border-left: 4px solid transparent; transition: border-color 0.2s, background 0.2s; }
         .card.on-court { border-left: 4px solid #4caf50; background: #f8fff8; }
-        
-        .player-header { display: flex; flex-direction: column; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #eee; gap: 5px; }
-        .header-top { display: flex; align-items: center; width: 100%; }
-        .header-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+        .player-header { display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid #eee; gap: 2px; }
         .name-input { border: none; font-size: 15px; font-weight: bold; flex: 1; min-width: 110px; outline: none; background: transparent; }
         
-        .court-btn { font-size: 9px; padding: 4px 6px; border-radius: 6px; background: #e0e0e0; color: #555; font-weight: bold; cursor: pointer; margin-right: 6px; }
+        .court-btn { font-size: 9px; padding: 4px 6px; border-radius: 6px; background: #e0e0e0; color: #555; font-weight: bold; cursor: pointer; margin-right: 4px; }
         .court-btn.active { background: #4caf50; color: white; }
 
-        .badge { font-weight: bold; padding: 2px 6px; border-radius: 6px; font-size: 10px; }
+        .badge { font-weight: bold; padding: 2px 6px; border-radius: 6px; font-size: 10px; margin-left: 2px; margin-top: 2px; }
         .points-badge { color: #e65100; background: #fff3e0; }
         .foul-badge { color: #c62828; background: #ffebee; }
         .ast-badge { color: #1565c0; background: #e3f2fd; }
@@ -215,4 +212,4 @@
         if (gameEl) gameEl.innerText = formatTime(getGameSeconds(now));
 
         players.forEach((p, i) => {
-            const el = document
+            const el = document.getElementBy
