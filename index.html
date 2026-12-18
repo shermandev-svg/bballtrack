@@ -14,16 +14,13 @@
         .matchup-input { background: transparent; border: none; color: white; font-size: 16px; font-weight: bold; width: 40%; outline: none; border-bottom: 1px dashed rgba(255,255,255,0.5); }
         .card { background: white; padding: 10px; margin: 8px 0; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); border-left: 4px solid transparent; transition: border-color 0.2s, background 0.2s; }
         .card.on-court { border-left: 4px solid #4caf50; background: #f8fff8; }
+        .player-header { display: flex; align-items: center; flex-wrap: wrap; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid #eee; gap: 2px; }
+        .name-input { border: none; font-size: 15px; font-weight: bold; flex: 1; min-width: 110px; outline: none; background: transparent; }
         
-        .player-header { display: flex; flex-direction: column; padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #eee; gap: 4px; }
-        .name-input { border: none; font-size: 15px; font-weight: bold; width: 100%; text-align: left; outline: none; background: transparent; padding: 0; }
-        .header-subrow { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-        .status-time-group { display: flex; align-items: center; gap: 4px; margin-right: auto; }
-        
-        .court-btn { font-size: 9px; padding: 4px 6px; border-radius: 6px; background: #e0e0e0; color: #555; font-weight: bold; cursor: pointer; }
+        .court-btn { font-size: 9px; padding: 4px 6px; border-radius: 6px; background: #e0e0e0; color: #555; font-weight: bold; cursor: pointer; margin-right: 4px; }
         .court-btn.active { background: #4caf50; color: white; }
 
-        .badge { font-weight: bold; padding: 2px 6px; border-radius: 6px; font-size: 10px; }
+        .badge { font-weight: bold; padding: 2px 6px; border-radius: 6px; font-size: 10px; margin-left: 2px; margin-top: 2px; }
         .points-badge { color: #e65100; background: #fff3e0; }
         .foul-badge { color: #c62828; background: #ffebee; }
         .ast-badge { color: #1565c0; background: #e3f2fd; }
@@ -101,41 +98,32 @@
     const defaultRoster = [
         "#3 Harper H", "#33 Madison J", "#24 Mattie D", "#14 Aubrey S", 
         "#13 Eleanor G", "#23 Kennedy H", "#1 Fallon L", "#4 Katie H", 
-        "# Extra"
+        "#10 Reese K", "#15 Brielle H", "#8 Daliyla L", "#26 Nora Z"
     ];
 
     function createDefaultPlayers() {
-        return defaultRoster.map(function(name) {
-            return {
-                name: name, ftM: 0, ftA: 0, p2M: 0, p2A: 0, p3M: 0, p3A: 0,
-                fouls: 0, ast: 0, reb: 0, to: 0, active: false, timeSec: 0, lastIn: null
-            };
-        });
+        return defaultRoster.map(name => ({
+            name: name, ftM:0, ftA:0, p2M:0, p2A:0, p3M:0, p3A:0, fouls:0, ast:0, reb:0, to:0, active:false, timeSec:0, lastIn:null
+        }));
     }
 
     let players = [];
     try {
-        const raw = localStorage.getItem('bball_stats');
-        const saved = raw ? JSON.parse(raw) : null;
-        if (saved && Array.isArray(saved) && saved.length > 0) {
-            players = saved.map(function(p) {
-                return {
-                    name: p && p.name ? String(p.name) : "Player",
-                    ftM: Number(p && p.ftM) || 0,
-                    ftA: Number(p && p.ftA) || 0,
-                    p2M: Number(p && p.p2M) || 0,
-                    p2A: Number(p && p.p2A) || 0,
-                    p3M: Number(p && p.p3M) || 0,
-                    p3A: Number(p && p.p3A) || 0,
-                    fouls: Number(p && p.fouls) || 0,
-                    ast: Number(p && p.ast) || 0,
-                    reb: Number(p && p.reb) || 0,
-                    to: Number(p && p.to) || 0,
-                    active: Boolean(p && p.active),
-                    timeSec: Number(p && p.timeSec) || 0,
-                    lastIn: (p && p.lastIn) ? Number(p.lastIn) : null
-                };
-            });
+        const saved = JSON.parse(localStorage.getItem('bball_stats'));
+        if (saved && Array.isArray(saved)) {
+            players = saved.map(p => ({
+                name: p.name || "Player",
+                ftM: p.ftM || 0, ftA: p.ftA || 0,
+                p2M: p.p2M || 0, p2A: p.p2A || 0,
+                p3M: p.p3M || 0, p3A: p.p3A || 0,
+                fouls: p.fouls || 0,
+                ast: p.ast || 0,
+                reb: p.reb || 0,
+                to: p.to || 0,
+                active: !!p.active,
+                timeSec: p.timeSec || 0,
+                lastIn: p.lastIn || null
+            }));
         } else {
             players = createDefaultPlayers();
         }
@@ -143,56 +131,38 @@
         players = createDefaultPlayers();
     }
 
+    // GAME CLOCK STATE (Timestamp-based)
     let clock = { elapsedSec: 0, running: false, startedAt: null };
     try {
-        const rawClock = localStorage.getItem('bball_clock');
-        const savedClock = rawClock ? JSON.parse(rawClock) : null;
+        const savedClock = JSON.parse(localStorage.getItem('bball_clock'));
         if (savedClock) {
             clock = {
-                elapsedSec: Number(savedClock.elapsedSec) || 0,
-                running: Boolean(savedClock.running),
-                startedAt: savedClock.startedAt ? Number(savedClock.startedAt) : null
+                elapsedSec: savedClock.elapsedSec || 0,
+                running: !!savedClock.running,
+                startedAt: savedClock.startedAt || null
             };
         }
-    } catch (e) {
-        clock = { elapsedSec: 0, running: false, startedAt: null };
-    }
+    } catch (e) {}
 
-    function escapeAttr(str) {
-        return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    }
-
-    function save() {
-        try { localStorage.setItem('bball_stats', JSON.stringify(players)); } catch (e) {}
-    }
-
-    function saveClock() {
-        try { localStorage.setItem('bball_clock', JSON.stringify(clock)); } catch (e) {}
-    }
-
-    function saveMatchup() {
-        try { localStorage.setItem('bball_matchup', document.getElementById('matchup-name').value); } catch (e) {}
-    }
+    function saveClock() { localStorage.setItem('bball_clock', JSON.stringify(clock)); }
 
     function formatTime(totalSeconds) {
-        const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+        const sec = Math.max(0, Math.floor(totalSeconds));
         const m = Math.floor(sec / 60);
         const s = sec % 60;
-        return m + ":" + (s < 10 ? "0" : "") + s;
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
     }
 
-    function getGameSeconds(now) {
-        const t = now || Date.now();
+    function getGameSeconds(now = Date.now()) {
         if (clock.running && clock.startedAt) {
-            return clock.elapsedSec + (t - clock.startedAt) / 1000;
+            return clock.elapsedSec + (now - clock.startedAt) / 1000;
         }
         return clock.elapsedSec;
     }
 
-    function getPlayerSeconds(p, now) {
-        const t = now || Date.now();
+    function getPlayerSeconds(p, now = Date.now()) {
         if (clock.running && p.active && p.lastIn) {
-            return p.timeSec + (t - p.lastIn) / 1000;
+            return p.timeSec + (now - p.lastIn) / 1000;
         }
         return p.timeSec;
     }
@@ -202,7 +172,7 @@
         if (!clock.running) {
             clock.running = true;
             clock.startedAt = now;
-            players.forEach(function(p) {
+            players.forEach(p => {
                 if (p.active) p.lastIn = now;
             });
         } else {
@@ -211,7 +181,7 @@
             }
             clock.running = false;
             clock.startedAt = null;
-            players.forEach(function(p) {
+            players.forEach(p => {
                 if (p.lastIn) {
                     p.timeSec += (now - p.lastIn) / 1000;
                     p.lastIn = null;
@@ -241,15 +211,11 @@
         const gameEl = document.getElementById('game-clock-display');
         if (gameEl) gameEl.innerText = formatTime(getGameSeconds(now));
 
-        players.forEach(function(p, i) {
-            const el = document.getElementById('time-badge-' + i);
+        players.forEach((p, i) => {
+            const el = document.getElementById(`time-badge-${i}`);
             if (el) {
                 el.innerText = formatTime(getPlayerSeconds(p, now));
-                if (clock.running && p.active) {
-                    el.classList.add('running');
-                } else {
-                    el.classList.remove('running');
-                }
+                el.classList.toggle('running', clock.running && p.active);
             }
         });
     }
@@ -273,14 +239,15 @@
     function toggleActive(index) {
         const now = Date.now();
         const p = players[index];
-        if (!p) return;
         if (p.active) {
+            // Subbing out -> bank playing time
             if (clock.running && p.lastIn) {
                 p.timeSec += (now - p.lastIn) / 1000;
             }
             p.lastIn = null;
             p.active = false;
         } else {
+            // Subbing in -> start timestamp if clock is running
             p.active = true;
             p.lastIn = clock.running ? now : null;
         }
@@ -289,127 +256,101 @@
     }
 
     function addStat(index, stat) {
-        const p = players[index];
-        if (!p) return;
         const val = isSubtractMode ? -1 : 1;
-        if (isSubtractMode && p[stat] <= 0) return;
-        p[stat] += val;
-        save();
-        render();
+        if (isSubtractMode && players[index][stat] <= 0) return;
+        players[index][stat] += val;
+        save(); render();
     }
 
     function addShot(index, type, isMake) {
-        const p = players[index];
-        if (!p) return;
         const val = isSubtractMode ? -1 : 1;
-        if (type === 'ft') {
+        const p = players[index];
+        if (type === 'ft') { 
             if (isSubtractMode && p.ftA <= 0) return;
-            p.ftA += val;
-            if (isMake) p.ftM += val;
-            if (p.ftM < 0) p.ftM = 0;
-        } else if (type === '2p') {
+            p.ftA += val; if(isMake) p.ftM += val; 
+        } else if (type === '2p') { 
             if (isSubtractMode && p.p2A <= 0) return;
-            p.p2A += val;
-            if (isMake) p.p2M += val;
-            if (p.p2M < 0) p.p2M = 0;
-        } else if (type === '3p') {
+            p.p2A += val; if(isMake) p.p2M += val; 
+        } else if (type === '3p') { 
             if (isSubtractMode && p.p3A <= 0) return;
-            p.p3A += val;
-            if (isMake) p.p3M += val;
-            if (p.p3M < 0) p.p3M = 0;
+            p.p3A += val; if(isMake) p.p3M += val; 
         }
-        save();
-        render();
+        save(); render();
     }
 
-    function updatePlayerName(index, val) {
-        if (!players[index]) return;
-        players[index].name = val;
-        save();
+    function save() { localStorage.setItem('bball_stats', JSON.stringify(players)); }
+    function saveMatchup() { localStorage.setItem('bball_matchup', document.getElementById('matchup-name').value); }
+
+    function render() {
+        const container = document.getElementById('player-list');
+        if (!container) return;
+        container.innerHTML = '';
+
+        const activeCount = players.filter(p => p.active).length;
+        const countEl = document.getElementById('on-court-count');
+        if (countEl) countEl.innerText = `On Court: ${activeCount}`;
+
+        const now = Date.now();
+        const ordered = players.map((p, i) => ({ p, i }))
+            .sort((a, b) => Number(b.p.active) - Number(a.p.active));
+
+        ordered.forEach(({ p, i }) => {
+            const points = (p.ftM + (p.p2M * 2) + (p.p3M * 3));
+            const cardClass = p.active ? 'card on-court' : 'card';
+            const courtBtnClass = p.active ? 'court-btn active' : 'court-btn';
+            const courtLabel = p.active ? 'IN' : 'BENCH';
+            const timeClass = (clock.running && p.active) ? 'badge time-badge running' : 'badge time-badge';
+
+            container.innerHTML += `
+                <div class="${cardClass}">
+                    <div class="player-header">
+                        <button class="${courtBtnClass}" onclick="toggleActive(${i})">${courtLabel}</button>
+                        <input type="text" class="name-input" value="${p.name}" oninput="players[${i}].name=this.value; save();">
+                        <span class="${timeClass}" id="time-badge-${i}">${formatTime(getPlayerSeconds(p, now))}</span>
+                        <span class="badge points-badge">${points} PTS</span>
+                        <span class="badge foul-badge">${p.fouls} FLS</span>
+                        <span class="badge ast-badge">${p.ast} A</span>
+                        <span class="badge reb-badge">${p.reb} R</span>
+                        <span class="badge to-badge">${p.to} TO</span>
+                    </div>
+                    <div class="stats-grid">
+                        ${shotUI(i, 'FT', p.ftM, p.ftA, 'ft')}
+                        ${shotUI(i, '2PT', p.p2M, p.p2A, '2p')}
+                        ${shotUI(i, '3PT', p.p3M, p.p3A, '3p')}
+                    </div>
+                    <div class="hustle-grid">
+                        ${hustleUI(i, 'FOULS', p.fouls, 'fouls', false)}
+                        ${hustleUI(i, 'AST', p.ast, 'ast', false)}
+                        ${hustleUI(i, 'REB', p.reb, 'reb', false)}
+                        ${hustleUI(i, 'TO', p.to, 'to', true)}
+                    </div>
+                </div>`;
+        });
     }
 
     function shotUI(i, label, m, a, type) {
         const missIcon = isSubtractMode ? '-' : '';
         const makeIcon = isSubtractMode ? '-' : '+';
-        return '<div class="shot-box">' + label + ': <b>' + m + '/' + a + '</b>' +
-            '<div class="btn-group">' +
-            '<button class="miss" onclick="addShot(' + i + ',\'' + type + '\',false)">' + missIcon + '</button>' +
-            '<button class="make" onclick="addShot(' + i + ',\'' + type + '\',true)">' + makeIcon + '</button>' +
-            '</div></div>';
+        return `<div class="shot-box">${label}: <b>${m}/${a}</b><div class="btn-group">
+            <button class="miss" onclick="addShot(${i},'${type}',false)">${missIcon}</button>
+            <button class="make" onclick="addShot(${i},'${type}',true)">${makeIcon}</button>
+        </div></div>`;
     }
 
     function hustleUI(i, label, val, key, isTo) {
         const op = isSubtractMode ? '-1' : '+1';
         const boxClass = isTo ? 'shot-box to-box' : 'shot-box hustle-box';
         const btnClass = isTo ? 'to-btn' : 'hustle-btn';
-        return '<div class="' + boxClass + '">' + label + ': <b>' + val + '</b>' +
-            '<button class="' + btnClass + '" onclick="addStat(' + i + ',\'' + key + '\')">' + op + '</button>' +
-            '</div>';
-    }
-
-    function render() {
-        const container = document.getElementById('player-list');
-        if (!container) return;
-
-        const activeCount = players.filter(function(p) { return p.active; }).length;
-        const countEl = document.getElementById('on-court-count');
-        if (countEl) countEl.innerText = 'On Court: ' + activeCount;
-
-        const now = Date.now();
-        const ordered = players.map(function(p, i) { return { p: p, i: i }; })
-            .sort(function(a, b) { return Number(b.p.active) - Number(a.p.active); });
-
-        let html = '';
-        ordered.forEach(function(item) {
-            const p = item.p;
-            const i = item.i;
-            const points = p.ftM + (p.p2M * 2) + (p.p3M * 3);
-            const cardClass = p.active ? 'card on-court' : 'card';
-            const courtBtnClass = p.active ? 'court-btn active' : 'court-btn';
-            const courtLabel = p.active ? 'IN' : 'BENCH';
-            const timeClass = (clock.running && p.active) ? 'badge time-badge running' : 'badge time-badge';
-
-            html += '<div class="' + cardClass + '">' +
-                '<div class="player-header">' +
-                    '<input type="text" class="name-input" value="' + escapeAttr(p.name) + '" oninput="updatePlayerName(' + i + ', this.value)">' +
-                    '<div class="header-subrow">' +
-                        '<div class="status-time-group">' +
-                            '<button class="' + courtBtnClass + '" onclick="toggleActive(' + i + ')">' + courtLabel + '</button>' +
-                            '<span class="' + timeClass + '" id="time-badge-' + i + '">' + formatTime(getPlayerSeconds(p, now)) + '</span>' +
-                        '</div>' +
-                        '<span class="badge points-badge">' + points + ' PTS</span>' +
-                        '<span class="badge foul-badge">' + p.fouls + ' FLS</span>' +
-                        '<span class="badge ast-badge">' + p.ast + ' A</span>' +
-                        '<span class="badge reb-badge">' + p.reb + ' R</span>' +
-                        '<span class="badge to-badge">' + p.to + ' TO</span>' +
-                    '</div>' +
-                '</div>' +
-                '<div class="stats-grid">' +
-                    shotUI(i, 'FT', p.ftM, p.ftA, 'ft') +
-                    shotUI(i, '2PT', p.p2M, p.p2A, '2p') +
-                    shotUI(i, '3PT', p.p3M, p.p3A, '3p') +
-                '</div>' +
-                '<div class="hustle-grid">' +
-                    hustleUI(i, 'FOULS', p.fouls, 'fouls', false) +
-                    hustleUI(i, 'AST', p.ast, 'ast', false) +
-                    hustleUI(i, 'REB', p.reb, 'reb', false) +
-                    hustleUI(i, 'TO', p.to, 'to', true) +
-                '</div>' +
-            '</div>';
-        });
-
-        container.innerHTML = html;
+        return `<div class="${boxClass}">${label}: <b>${val}</b>
+            <button class="${btnClass}" onclick="addStat(${i},'${key}')">${op}</button>
+        </div>`;
     }
 
     function confirmReset() {
-        if (confirm("Reset all game stats and playing time?")) {
+        if(confirm("Reset all game stats and playing time?")) {
             clock = { elapsedSec: 0, running: false, startedAt: null };
             saveClock();
-            players.forEach(function(p) {
-                p.ftM = 0; p.ftA = 0; p.p2M = 0; p.p2A = 0; p.p3M = 0; p.p3A = 0;
-                p.fouls = 0; p.ast = 0; p.reb = 0; p.to = 0;
-                p.active = false; p.timeSec = 0; p.lastIn = null;
-            });
+            players.forEach(p => { p.ftM=0; p.ftA=0; p.p2M=0; p.p2A=0; p.p3M=0; p.p3A=0; p.fouls=0; p.ast=0; p.reb=0; p.to=0; p.active=false; p.timeSec=0; p.lastIn=null; });
             save();
             updateClockUI();
             render();
@@ -428,31 +369,29 @@
 
     function renderSummary() {
         const now = Date.now();
-        let tPts = 0, tFls = 0, tAst = 0, tReb = 0, tTo = 0, tFGM = 0, tFGA = 0, tFTM = 0, tFTA = 0;
+        let tPts=0, tFls=0, tAst=0, tReb=0, tTo=0, tFGM=0, tFGA=0, tFTM=0, tFTA=0;
         let tableHtml = '';
-        document.getElementById('report-title').innerText = document.getElementById('matchup-name').value || "Game Summary";
-
-        players.forEach(function(p) {
-            const pts = p.ftM + (p.p2M * 2) + (p.p3M * 3);
-            const pFGM = p.p2M + p.p3M;
-            const pFGA = p.p2A + p.p3A;
+        players.forEach(p => {
+            const pts = (p.ftM + (p.p2M * 2) + (p.p3M * 3));
+            const pFGM = (p.p2M + p.p3M);
+            const pFGA = (p.p2A + p.p3A);
             const pFGpct = pFGA > 0 ? Math.round((pFGM / pFGA) * 100) : 0;
             const pFTpct = p.ftA > 0 ? Math.round((p.ftM / p.ftA) * 100) : 0;
             const pTime = formatTime(getPlayerSeconds(p, now));
 
             tPts += pts; tFls += p.fouls; tAst += p.ast; tReb += p.reb; tTo += p.to;
             tFGM += pFGM; tFGA += pFGA; tFTM += p.ftM; tFTA += p.ftA;
-
-            tableHtml += '<tr><td>' + escapeAttr(p.name) + '</td><td style="text-align:right"><b>' + pts + 'pts</b> | ' + pTime + ' | FG: ' + pFGpct + '% | FT: ' + pFTpct + '% | ' + p.ast + 'a | ' + p.reb + 'r | ' + p.to + 'to</td></tr>';
+            
+            tableHtml += `<tr><td>${p.name}</td><td style="text-align:right"><b>${pts}pts</b> | ${pTime} | FG: ${pFGpct}% | FT: ${pFTpct}% | ${p.ast}a | ${p.reb}r | ${p.to}to</td></tr>`;
         });
-
         const fgPct = tFGA > 0 ? Math.round((tFGM / tFGA) * 100) : 0;
         const ftPct = tFTA > 0 ? Math.round((tFTM / tFTA) * 100) : 0;
-        document.getElementById('report-content').innerHTML =
-            '<div class="report-item">Pts / Fls<br><strong>' + tPts + ' / ' + tFls + '</strong></div>' +
-            '<div class="report-item">Ast / Reb / TO<br><strong>' + tAst + ' / ' + tReb + ' / ' + tTo + '</strong></div>' +
-            '<div class="report-item">Team FG%<br><strong>' + fgPct + '% (' + tFGM + '/' + tFGA + ')</strong></div>' +
-            '<div class="report-item">Team FT%<br><strong>' + ftPct + '% (' + tFTM + '/' + tFTA + ')</strong></div>';
+        document.getElementById('report-content').innerHTML = `
+            <div class="report-item">Pts / Fls<br><strong>${tPts} / ${tFls}</strong></div>
+            <div class="report-item">Ast / Reb / TO<br><strong>${tAst} / ${tReb} / ${tTo}</strong></div>
+            <div class="report-item">Team FG%<br><strong>${fgPct}% (${tFGM}/${tFGA})</strong></div>
+            <div class="report-item">Team FT%<br><strong>${ftPct}% (${tFTM}/${tFTA})</strong></div>
+        `;
         document.getElementById('player-summary-table').innerHTML = tableHtml;
     }
 
@@ -460,6 +399,30 @@
         const now = Date.now();
         const matchup = document.getElementById('matchup-name').value;
         const gameTime = formatTime(getGameSeconds(now));
-        let tPts = 0, tFls = 0, tAst = 0, tReb = 0, tTo = 0, tFGM = 0, tFGA = 0, tFTM = 0, tFTA = 0, pStats = "";
-        players.forEach(function(p) {
-            const pts = p.ftM + (p.p2M * 2) +
+        let tPts=0, tFls=0, tAst=0, tReb=0, tTo=0, tFGM=0, tFGA=0, tFTM=0, tFTA=0, pStats="";
+        players.forEach(p => {
+            const pts = (p.ftM + (p.p2M * 2) + (p.p3M * 3));
+            const pFGpct = (p.p2A + p.p3A) > 0 ? Math.round(((p.p2M + p.p3M) / (p.p2A + p.p3A)) * 100) : 0;
+            const pFTpct = p.ftA > 0 ? Math.round((p.ftM / p.ftA) * 100) : 0;
+            const pSec = getPlayerSeconds(p, now);
+            const pTime = formatTime(pSec);
+            
+            tPts += pts; tFls += p.fouls; tAst += p.ast; tReb += p.reb; tTo += p.to;
+            tFGM += (p.p2M + p.p3M); tFGA += (p.p2A + p.p3A); tFTM += p.ftM; tFTA += p.ftA;
+            if(pts > 0 || p.ast > 0 || p.reb > 0 || p.fouls > 0 || p.to > 0 || pSec > 0) 
+                pStats += `\n- ${p.name}: ${pTime} | ${pts}pts (FG: ${pFGpct}%, FT: ${pFTpct}%), ${p.ast}ast, ${p.reb}reb, ${p.to}to, ${p.fouls}fls`;
+        });
+        const fgPct = tFGA > 0 ? Math.round((tFGM / tFGA) * 100) : 0;
+        const ftPct = tFTA > 0 ? Math.round((tFTM / tFTA) * 100) : 0;
+        const text = `🏀 ${matchup} (${gameTime})\nPTS: ${tPts} | FG: ${fgPct}% | FT: ${ftPct}%\nAST: ${tAst} | REB: ${tReb} | TO: ${tTo} | FLS: ${tFls}${pStats}`;
+        navigator.clipboard.writeText(text).then(() => alert("Copied to clipboard!"));
+    }
+
+    document.getElementById('matchup-name').value = localStorage.getItem('bball_matchup') || "Grafton vs X";
+    render();
+    updateClockUI();
+    updateTimers();
+    setInterval(updateTimers, 1000);
+</script>
+</body>
+</html>
